@@ -3,8 +3,8 @@
   "id": "mod-city-planner",
   "kind": "module",
   "title": "City Planner",
-  "version": "1.0.0",
-  "description": "Survey an empty desert, lay roads, zone districts and build a frontier economy. Adds City Planner to the launcher's Star Wars Galaxies menu.",
+  "version": "1.0.1",
+  "description": "Survey an empty desert, lay roads, zone districts and build a frontier economy. Adds City Planner to the launcher's Galaxies Reborn menu.",
   "eras": [
     "pre-cu"
   ],
