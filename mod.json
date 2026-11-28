@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "id": "mod-city-planner",
+  "kind": "module",
+  "title": "City Planner",
+  "version": "1.0.0",
+  "description": "Survey an empty desert, lay roads, zone districts and build a frontier economy. Adds City Planner to the launcher's Star Wars Galaxies menu.",
+  "eras": [
+    "pre-cu"
+  ],
+  "categories": [
+    "building"
+  ],
+  "dependencies": [],
+  "module": {
+    "launch": "frontier_city",
+    "menu": {
+      "name": "CITY PLANNER",
+      "state": "City builder",
+      "color": "#ffba72"
+    },
+    "panel": {
+      "kicker": "CITY BUILDER · BEVY CLIENT",
+      "pitch": "Survey an empty desert, lay roads, zone districts, and build a frontier economy."
+    },
+    "footage": [
+      "launcher/site-survey.mp4",
+      "launcher/roads.mp4",
+      "launcher/districts.mp4",
+      "launcher/buildings.mp4",
+      "launcher/overview.mp4"
+    ]
+  },
+  "files": [
+    {
+      "bytes": 213139,
+      "path": "launcher/site-survey.mp4",
+      "sha256": "ac53f0eb4f8006bdc73411debf9a0cf6d04e127b9c7f879badcc0fd45ed305ca"
+    },
+    {
+      "bytes": 51877,
+      "path": "launcher/site-survey.jpg",
+      "sha256": "88ccace2d07de950a615b0c3967bbf30b165e81e421c8d5d6df504a3eebffd92"
+    },
+    {
+      "bytes": 430842,
+      "path": "launcher/roads.mp4",
+      "sha256": "98697ec0de9b925ce10198381e2924f45eebe33221e9acad8f6ff8be49270564"
+    },
+    {
+      "bytes": 85712,
+      "path": "launcher/roads.jpg",
+      "sha256": "ea735f331ae590b4092ddd620e98ef9f9e607f9757a3ef2b7ab6047174910511"
+    },
+    {
+      "bytes": 1014810,
+      "path": "launcher/districts.mp4",
+      "sha256": "1a27277fbd24dadfdb31cab9a0eb751999451214df6d4f65af545c7514f8e053"
+    },
+    {
+      "bytes": 90605,
+      "path": "launcher/districts.jpg",
+      "sha256": "b16381f9241dde8126ee599b908b0420d90ec88a70ce2380e462b1744cda8020"
+    },
+    {
+      "bytes": 887257,
+      "path": "launcher/buildings.mp4",
+      "sha256": "ceb09c9c11c311726092cf57692e679dab0fd4b3334f54e0b489409861b0a282"
+    },
+    {
+      "bytes": 98425,
+      "path": "launcher/buildings.jpg",
+      "sha256": "4e8ee1758a86e8d4c801043d0e8170cc6f279eaf6de542cead18868b6d88a315"
+    },
+    {
+      "bytes": 3729109,
+      "path": "launcher/overview.mp4",
+      "sha256": "c22237fc5a51b648868a6e5728d4cc4037a015610f7e1defd5b08c6470bb60f4"
+    },
+    {
+      "bytes": 100414,
+      "path": "launcher/overview.jpg",
+      "sha256": "53bc991e84602766f77a2736a6911d3b023488d246fc8249a53d513c0d68d7d3"
+    }
+  ]
+}
