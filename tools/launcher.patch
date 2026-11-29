@@ -1,0 +1,136 @@
+--- a/index.html
++++ b/index.html
+@@ -404,7 +404,8 @@
+           <button type="button" id="swg-build-pack">Build pack from retail files</button>
+         </fieldset>
+         <fieldset data-panel="city" hidden>
+-          <legend>New settlement defaults</legend>
++          <legend>City Planner</legend>
++          <button type="button" id="swg-install-city">Install City Planner from ZIP</button>
+           <p>Build a settlement or enter a scored challenge using the pre-CU retail pack. A shared realm lets players compete on the same standings.</p>
+           <div class="swg-grid">
+             <label>Settlement name<input name="name" maxlength="48" required autocomplete="off"></label>
+--- a/src/swg.ts
++++ b/src/swg.ts
+@@ -182,6 +182,15 @@
+ });
+ field("era").addEventListener("change", () => renderPlanets());
+
++document.querySelector("#swg-install-city")!.addEventListener("click", () => void perform(async () => {
++  const path = await open({multiple: false, title: "Choose a trusted City Planner native package", filters: [{name: "City Planner package", extensions: ["zip"]}]});
++  if (typeof path !== "string") return;
++  show("Installing City Plannerâ€¦");
++  const snapshot = await invoke<Status>("swg_install_city", {settings: {...read(), mode: "frontier_city"}, path});
++  field("mode").value = "frontier_city";
++  show(snapshot.ready ? "City Planner installed. Save defaults to play." : "City Planner installed. Check the pre-CU pack and realm settings.");
++}));
++
+ document.querySelector("#swg-import-mod")!.addEventListener("click", () => void perform(async () => {
+   const path = await open({ multiple: false, title: "Select the community add-on manifest", filters: [{ name: "Mod manifest", extensions: ["json"] }] });
+   if (typeof path !== "string") return;
+--- a/src-tauri/src/main.rs
++++ b/src-tauri/src/main.rs
+@@ -424,6 +424,14 @@
+ fn swg_save(ctx: State<'_, Ctx>, settings: swg::Settings) -> Result<(), String> {
+     settings.validate().map_err(text)?;
+     ctx.update_settings(|current| current.swg = settings)
++}
++
++#[tauri::command]
++async fn swg_install_city(settings: swg::Settings, path: String) -> Result<swg::Status,String> {
++    tauri::async_runtime::spawn_blocking(move || {
++        swg::install_city(&settings,std::path::Path::new(&path))?;
++        Ok::<_,anyhow::Error>(swg::status(settings))
++    }).await.map_err(text)?.map_err(text)
+ }
+
+ #[tauri::command]
+@@ -1093,6 +1101,7 @@
+             swg_status,
+             swg_save,
+             swg_import,
++            swg_install_city,
+             swg_git_mod,
+             swg_installed_experiences,
+             swg_pack,
+--- a/src-tauri/src/swg.rs
++++ b/src-tauri/src/swg.rs
+@@ -152,11 +152,13 @@
+ /// content pack and, for City Planner, its server tools.
+ fn check(settings: &Settings) -> Result<()> {
+     let root = settings.root()?;
+-    settings.client()?;
++    if settings.mode == Mode::FrontierCity {
++        city_program(&root)?;
++    } else { settings.client()?; }
+     pack(&root, if settings.mode == Mode::FrontierCity { "pre-cu" } else { &settings.era })?;
+     if settings.mode == Mode::FrontierCity {
+         if settings.city.realm_url.is_empty() {
+-            plain(&root.join("tools/galaxy/Start-FrontierCity.ps1"))
++            plain(&root.join("mods/city-planner/Start-FrontierCity.ps1"))
+                 .context("This Bevy checkout needs the City Planner server tools.")?;
+             host(settings, &root)?;
+         } else {
+@@ -373,6 +375,36 @@
+     finish(&mut command, &root, "Content pack setup failed")
+ }
+
++fn city_program(root: &Path) -> Result<PathBuf> {
++    let folder = root.join("mods/city-planner");
++    for path in [root.join("mods"),folder.clone(),folder.join("frontier_city_server.wasm"),folder.join("city-planner.exe")] {
++        plain(&path).context("Install City Planner in the City Planner tab of SWG Config Tool.")?;
++    }
++    Ok(folder.join("city-planner.exe"))
++}
++
++pub fn install_city(settings: &Settings, package: &Path) -> Result<()> {
++    let root = settings.root()?;
++    if !package.is_absolute() || !package.is_file() { bail!("Select the City Planner ZIP."); }
++    plain(package)?;
++    let path = std::env::temp_dir().join(format!("reborn-city-install-{:032x}.ps1", rand::random::<u128>()));
++    let mut file = fs::OpenOptions::new().create_new(true).write(true).open(&path)?;
++    let result = (|| {
++        use std::io::Write;
++        file.write_all(include_bytes!("swg/install_city.ps1"))?;
++        drop(file);
++        let mut command = Command::new("pwsh");
++        command.args(["-NoProfile","-NonInteractive","-File"]).arg(&path).arg("-GameRoot").arg(&root)
++            .arg("-Package").arg(package).stdin(Stdio::null());
++        if !settings.city.realm_url.is_empty() || !settings.city.host.is_empty() { command.arg("-SkipLocalHost"); }
++        #[cfg(windows)]
++        {use std::os::windows::process::CommandExt; command.creation_flags(0x08000000);}
++        finish(&mut command,&root,"City Planner installation failed")
++    })();
++    let _ = fs::remove_file(path);
++    result
++}
++
+ pub fn import(settings: &Settings, manifest: &Path) -> Result<mods::PackageStatus> {
+     mods::install(&settings.root()?, manifest)
+ }
+@@ -409,13 +441,13 @@
+     if !cfg!(windows) { bail!("This SWG build currently launches on Windows."); }
+     settings.validate()?;
+     let root = settings.root()?;
+-    let client = settings.client()?;
+     let city = settings.mode == Mode::FrontierCity;
++    let client = if city { city_program(&root)? } else { settings.client()? };
+     if control.is_some() && !city { bail!("Background playtest requires City Planner."); }
+     let era = if city { "pre-cu" } else { settings.era.as_str() };
+     let experience = git_mods::is_experience(&root);
+-    let connected_kit = experience && settings.precu_realm;
+-    if experience && (city || era != "pre-cu") { bail!("The selected experience uses pre-CU exploration."); }
++    let connected_kit = !city && experience && settings.precu_realm;
++    if experience && !city && era != "pre-cu" { bail!("The selected experience uses pre-CU exploration."); }
+     if connected_kit && (!settings.enabled_mods.is_empty() || settings.planet != "tatooine") {
+         bail!("Connected pre-CU play requires Tatooine with community overlays disabled.");
+     }
+@@ -429,7 +461,7 @@
+     let mut command = if city {
+         if !shared {
+             let host = host(&settings, &root)?;
+-            let mut start = script(&root, "tools/galaxy/Start-FrontierCity.ps1")?;
++            let mut start = script(&root, "mods/city-planner/Start-FrontierCity.ps1")?;
+             start.arg("-HostExe").arg(host);
+             finish(&mut start, &root, "City Planner realm startup failed")?;
+         }

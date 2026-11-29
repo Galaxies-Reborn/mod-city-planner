@@ -1,0 +1,5 @@
+# Faster linking on Windows. rust-lld ships inside the pinned Rust toolchain
+# (it already links the wasm32 module), so no extra install is required.
+# Scoped to the Windows MSVC host target; other targets keep their default linker.
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld.exe"

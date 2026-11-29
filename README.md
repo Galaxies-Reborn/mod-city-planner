@@ -2,7 +2,7 @@
 
 A [Reborn mod](https://github.com/Galaxies-Reborn/mod-template) of the module kind. It adds **City Planner** to the launcher's Galaxies Reborn menu, with its own panel and footage.
 
-In City Planner you survey an empty Tatooine desert, lay roads, zone residential, commercial and industrial districts, place buildings and run a frontier economy. You can build alone or join a shared realm.
+Choose **Plan a player city** to survey a planet, set a charter boundary and lay out deed-backed structures. Choose **Play Rimward Crossing** for roads, zoning, traffic and the economy simulation.
 
 ## Install
 
@@ -12,11 +12,16 @@ In City Planner you survey an empty Tatooine desert, lay roads, zone residential
 
 To install it directly, paste `https://github.com/Galaxies-Reborn/mod-city-planner.git` under **SWG settings → Advanced → Install a mod from Git**.
 
-## What it contains
+## Build the native add-on
 
-- `mod.json`: the module entry. It starts the client's `frontier_city` mode and sets the menu entry and panel text.
-- `files/launcher/`: five panel clips with posters, recorded in the client: site survey, roads, districts, buildings and an overview. The launcher plays them in a shuffled order.
+This repository owns the Bevy gameplay plugin in `client/`, the shared simulation and placement rules in `rules/`, and the SpacetimeDB authority in `server/`. The base client forwards the launch to the installed executable. Both use the same local retail content pack.
 
-There is no executable here. City Planner's code ships with the Reborn client. Its server tools come with the client checkout, or you use a shared realm. This module is what offers City Planner in the launcher.
+On Windows, check out the compatible Galaxies Reborn Bevy engine at `engine/` or create a directory junction of that name pointing at the engine checkout. Use its pinned Rust toolchain and install its wasm32-unknown-unknown target.
 
-Run `python validate.py` (Python 3.11 or newer) after changing anything, and bump `version` in `mod.json`.
+```powershell
+cargo test --locked -p city-planner-rules
+python tools/package.py --profile play
+python validate.py
+```
+
+Install the generated ZIP from `.local/distribution/` in the launcher's City Planner tab. The ZIP carries the native executable, realm module, shaders and startup scripts. The Git mod manifest supplies the launcher panel and footage.

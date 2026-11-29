@@ -3,8 +3,8 @@
   "id": "mod-city-planner",
   "kind": "module",
   "title": "City Planner",
-  "version": "1.0.1",
-  "description": "Survey an empty desert, lay roads, zone districts and build a frontier economy. Adds City Planner to the launcher's Galaxies Reborn menu.",
+  "version": "1.1.0",
+  "description": "Plan a deed-based player city on its home planet, or play the Rimward Crossing city simulation.",
   "eras": [
     "pre-cu"
   ],
@@ -21,7 +21,7 @@
     },
     "panel": {
       "kicker": "CITY BUILDER · BEVY CLIENT",
-      "pitch": "Survey an empty desert, lay roads, zone districts, and build a frontier economy."
+      "pitch": "Plan a deed-based player city on its home planet, or play the Rimward Crossing city simulation."
     },
     "footage": [
       "launcher/site-survey.mp4",
@@ -82,5 +82,9 @@
       "path": "launcher/overview.jpg",
       "sha256": "53bc991e84602766f77a2736a6911d3b023488d246fc8249a53d513c0d68d7d3"
     }
-  ]
+  ],
+  "requires_kit": {
+    "id": "mod-core-pre-cu",
+    "version": "0.1.0"
+  }
 }

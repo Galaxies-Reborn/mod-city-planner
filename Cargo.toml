@@ -1,0 +1,54 @@
+[workspace]
+members = ["client", "rules", "server"]
+resolver = "3"
+exclude = ["engine"]
+
+# Pinned Vulkan shader correction; provenance and licenses are in vendor/naga.
+[patch.crates-io]
+naga = { path = "engine/vendor/naga" }
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.95.0"
+publish = false
+
+[workspace.dependencies]
+swg-iff = { path = "engine/crates/swg-iff", version = "=0.1.0" }
+bevy = { version = "=0.19.1", default-features = false, features = ["3d", "bevy_ui_render", "bevy_audio", "wav", "system_clipboard"] }
+
+# Owner decision 2026-10-18: fat LTO with one codegen unit. On the V100 farm
+# it cut main_schedule time by 14% (ab-0001); cold builds take about an hour.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+# Interactive local builds need optimized engine/geometry code, but not the
+# farm's whole-program LTO pass. Keep a separate incremental build cache.
+[profile.play]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+
+# Fast edit loop: workspace crates stay lightly optimized so they rebuild
+# quickly, while third-party crates (Bevy, wgpu, Avian) are compiled once at
+# full optimization so the dev client still runs at a playable frame rate.
+#
+# `lto = "off"` matters once opt-level is above 0: without it rustc re-runs
+# local ThinLTO across poc-client's code units, which cost about 70 s on the
+# first edit after a full compile (measured 2026-11-26).
+[profile.dev]
+debug = 0
+opt-level = 1
+lto = "off"
+
+[profile.dev.package."*"]
+opt-level = 3
+
+# Certified geometry runs during interactive movement and foot support. Keep
+# development assertions while avoiding unoptimized interval-arithmetic stalls.
+[profile.dev.package.poc-contract]
+opt-level = 2
+
+[profile.dev.package.poc-client]
+opt-level = 1
